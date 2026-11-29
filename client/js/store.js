@@ -1,4 +1,3 @@
-
 const WORKOUT_CATEGORY_LABELS = {
     RUNNING: 'ריצה',
     WALKING: 'הליכה',
@@ -368,10 +367,15 @@ function createCardHTML(workout) {
     const categoryHe = WORKOUT_CATEGORY_LABELS[workout.category] || workout.category;
     const levelHe = WORKOUT_LEVEL_LABELS[workout.level] || workout.level || 'לכולם';
     const organizerName = workout.organizer?.name || workout.organizer || 'מארגן';
+    const organizerId = workout.organizer?.id || '';
     const { dateStr, timeStr } = formatServerWorkoutDateTime(workout.startTime);
     const notesText = workout.description || workout.notes || '';
     const notesHTML = notesText
         ? `<div class="card-notes">📝 ${escapeHTML(notesText)}</div>`
+        : '';
+
+    const rateTrainerBtnHTML = (!workout.isOrganizer && organizerId)
+        ? `<a href="profile.html?rateTrainer=${encodeURIComponent(organizerId)}#reviews-section" class="waze-badge" style="background:#fef3c7; color:#92400e;">⭐ דרג מאמן</a>`
         : '';
 
     let actionButtonHTML = `<button type="button" class="btn-join" onclick="joinWorkout('${safeId}', this)">הצטרף</button>`;
@@ -397,6 +401,7 @@ function createCardHTML(workout) {
                     <span>👥 ${workout.participants ?? 0}/${workout.maxParticipants} משתתפים</span>
                     <a href="${wazeHref}" target="_blank" rel="noopener" class="waze-badge">🚗 נווט ב-Waze</a>
                     <button type="button" class="share-btn-mini" onclick="copyInviteText('${safeId}')">📲 שתף הזמנה</button>
+                    ${rateTrainerBtnHTML}
                 </div>
                 ${notesHTML}
             </div>

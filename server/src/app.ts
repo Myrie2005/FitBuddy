@@ -1,12 +1,13 @@
-
 import cors from 'cors';
 import express from 'express';
-import { config, corsOrigin } from './config/all.js';
+import { corsOrigin } from './config/all.js';
 import { prisma } from './core/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
+import { postsRouter } from './routes/posts.js';
 import { reportsRouter } from './routes/reports.js';
+import { reviewsRouter } from './routes/reviews.js';
 import { usersRouter } from './routes/users.js';
 import { workoutsRouter } from './routes/workouts.js';
 
@@ -14,7 +15,7 @@ export function createApp() {
   const app = express();
 
   app.use(cors({ origin: corsOrigin }));
-  app.use(express.json({ limit: config.jsonBodyLimit }));
+  app.use(express.json({ limit: '5mb' }));
 
   // Health check for monitoring / the hosting service. 503 if the database is unreachable.
   app.get('/api/health', async (_req, res) => {
@@ -32,6 +33,8 @@ export function createApp() {
   app.use('/api/workouts', workoutsRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/reports', reportsRouter);
+  app.use('/api/reviews', reviewsRouter);
+  app.use('/api/posts', postsRouter);
   app.use('/api/admin', adminRouter);
 
   app.use(notFoundHandler);

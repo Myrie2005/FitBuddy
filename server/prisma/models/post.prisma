@@ -1,0 +1,12 @@
+model Post {
+  id        String   @id @default(uuid(7))
+  caption   String?
+  imageUrl  String?
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author User @relation("UserPosts", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId])
+}

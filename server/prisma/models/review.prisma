@@ -1,0 +1,15 @@
+model Review {
+  id        String   @id @default(uuid(7))
+  rating    Int
+  comment   String?
+  trainerId String
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainer User @relation("TrainerReviewsReceived", fields: [trainerId], references: [id], onDelete: Cascade)
+  author  User @relation("TrainerReviewsWritten", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([trainerId, authorId])
+  @@index([trainerId])
+}
