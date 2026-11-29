@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 
@@ -176,7 +177,8 @@
                 'index.html',
                 'workouts.html',
                 'profile.html',
-                'create.html'
+                'create.html',
+                'admin.html'
             ];
 
             let redirectTo = sessionStorage.getItem(
@@ -190,6 +192,10 @@
             }
 
             if (redirectTo === 'create.html' && !canCreateWorkout()) {
+                redirectTo = 'index.html';
+            }
+
+            if (redirectTo === 'admin.html' && !isAdmin()) {
                 redirectTo = 'index.html';
             }
 

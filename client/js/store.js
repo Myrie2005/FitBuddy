@@ -1,3 +1,4 @@
+
 const WORKOUT_CATEGORY_LABELS = {
     RUNNING: 'ריצה',
     WALKING: 'הליכה',
@@ -235,6 +236,13 @@ function initNavbar(activePage) {
 
     if (navCreate) {
         navCreate.style.display = canCreateWorkout() ? '' : 'none';
+    }
+
+    // Show admin dashboard link only to administrators
+    const navAdmin = document.getElementById('nav-admin');
+
+    if (navAdmin) {
+        navAdmin.style.display = isAdmin() ? '' : 'none';
     }
 
     document.querySelectorAll('a[href="create.html"]').forEach(btn => {
