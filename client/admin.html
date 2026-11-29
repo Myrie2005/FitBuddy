@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ניהול מערכת | FitBuddy</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/store.js" defer></script>
+    <script src="js/admin.js" defer></script>
+</head>
+
+<body>
+
+    <header class="admin-header">
+        <a href="index.html" class="admin-logo">
+            🏃 FitBuddy
+        </a>
+
+        <nav class="admin-navigation">
+            <a href="index.html">בית</a>
+            <a href="profile.html">הפרופיל שלי</a>
+
+            <button type="button" id="admin-logout">
+                התנתק
+            </button>
+        </nav>
+    </header>
+
+    <main class="admin-container">
+
+        <p id="admin-loading" role="status">
+            בודק הרשאות מנהל מערכת...
+        </p>
+
+        <p id="admin-access-error" role="alert" hidden></p>
+
+        <section id="admin-content" hidden>
+
+            <div class="admin-heading">
+                <h1>🛡️ ניהול מערכת</h1>
+                <p>ניהול משתמשים והרשאות במערכת FitBuddy</p>
+            </div>
+
+            <section class="admin-stats">
+
+                <div class="admin-stat-card">
+                    <span>👥</span>
+                    <h2 id="total-users">0</h2>
+                    <p>סה"כ משתמשים</p>
+                </div>
+
+                <div class="admin-stat-card">
+                    <span>🏃</span>
+                    <h2 id="total-trainees">0</h2>
+                    <p>מתאמנים</p>
+                </div>
+
+                <div class="admin-stat-card">
+                    <span>💪</span>
+                    <h2 id="total-trainers">0</h2>
+                    <p>מאמנים מאושרים</p>
+                </div>
+
+                <div class="admin-stat-card">
+                    <span>🛡️</span>
+                    <h2 id="total-admins">0</h2>
+                    <p>מנהלי מערכת</p>
+                </div>
+
+                <div class="admin-stat-card">
+                    <span>🚫</span>
+                    <h2 id="total-blocked">0</h2>
+                    <p>משתמשים חסומים</p>
+                </div>
+
+            </section>
+
+            <section class="admin-users-section">
+
+                <h2>ניהול משתמשים</h2>
+
+                <div class="admin-filters">
+
+                    <input
+                        type="search"
+                        id="user-search"
+                        aria-label="חיפוש משתמש"
+                        placeholder="🔍 חיפוש לפי שם או אימייל..."
+                    >
+
+                    <select id="user-filter" aria-label="סינון משתמשים">
+                        <option value="all">כל המשתמשים</option>
+                        <option value="trainee">מתאמנים</option>
+                        <option value="trainer">מאמנים</option>
+                        <option value="admin">מנהלים</option>
+                        <option value="blocked">חסומים</option>
+                    </select>
+
+                    <button type="button" id="refresh-users">
+                        רענון ↻
+                    </button>
+
+                </div>
+
+                <p id="admin-message" role="status" aria-live="polite"></p>
+
+                <div class="admin-table-wrapper">
+
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>שם מלא</th>
+                                <th>אימייל</th>
+                                <th>תפקיד</th>
+                                <th>הרשאת מאמן</th>
+                                <th>סטטוס</th>
+                                <th>פעולות</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="users-table-body"></tbody>
+                    </table>
+
+                </div>
+
+                <p id="no-users-message" hidden>
+                    לא נמצאו משתמשים מתאימים.
+                </p>
+
+            </section>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
