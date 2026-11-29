@@ -10,6 +10,7 @@ model User {
   area         String?
   level        Level?
   bio          String?
+  avatarUrl    String?
   /// Profile preferences
   preferredCategory Category?
   /// Free text, e.g. "ערב" or "19:00"
@@ -21,4 +22,7 @@ model User {
   registrations   Registration[]
   reportsFiled    Report[]       @relation("ReportReporter")
   reportsAgainst  Report[]       @relation("ReportedUser")
+  reviewsReceived Review[]       @relation("TrainerReviewsReceived")
+  reviewsWritten  Review[]       @relation("TrainerReviewsWritten")
+  posts           Post[]         @relation("UserPosts")
 }

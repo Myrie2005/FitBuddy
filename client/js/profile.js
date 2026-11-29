@@ -18,6 +18,66 @@ const LEVEL_TO_HE = {
 
 let currentProfile = null;
 let myWorkoutsCache = [];
+let pendingAvatarUrl = undefined;
+let pendingPostImageUrl = null;
+let selectedStarRating = 5;
+
+function isSafeImageUrl(url) {
+    return typeof url === 'string' && (
+        url.startsWith('data:image/') ||
+        url.startsWith('https://') ||
+        url.startsWith('http://')
+    );
+}
+
+function renderAvatarElement(elem, avatarUrl, fallbackLetter) {
+    if (!elem) return;
+    elem.innerHTML = '';
+    if (isSafeImageUrl(avatarUrl)) {
+        elem.style.overflow = 'hidden';
+        const img = document.createElement('img');
+        img.src = avatarUrl;
+        img.alt = 'תמונת פרופיל';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'cover';
+        img.style.borderRadius = '50%';
+        elem.appendChild(img);
+    } else {
+        elem.textContent = fallbackLetter;
+    }
+}
+
+function compressImageFile(file, maxSize = 400, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                let { width, height } = img;
+                if (width > maxSize || height > maxSize) {
+                    if (width > height) {
+                        height = Math.round((height * maxSize) / width);
+                        width = maxSize;
+                    } else {
+                        width = Math.round((width * maxSize) / height);
+                        height = maxSize;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = () => reject(new Error('לא ניתן לקרוא את קובץ התמונה'));
+            img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error('שגיאה בטעינת הקובץ'));
+        reader.readAsDataURL(file);
+    });
+}
 
 function formatWorkoutDateTime(isoString) {
     const d = new Date(isoString);
@@ -43,6 +103,7 @@ function renderProfileDetails(user) {
     const profileNameElem = document.getElementById('profile-user-name');
     const avatarElem = document.getElementById('profile-big-avatar');
     const navAvatarElem = document.getElementById('nav-avatar');
+    const bioTextElem = document.getElementById('profile-bio-text');
     const locText = document.getElementById('loc-text');
     const levelText = document.getElementById('level-text');
     const sportText = document.getElementById('sport-text');
@@ -52,24 +113,36 @@ function renderProfileDetails(user) {
     const firstLetter = displayName.trim().charAt(0) || '?';
 
     if (profileNameElem) profileNameElem.textContent = displayName;
-    if (avatarElem) avatarElem.textContent = firstLetter;
-    if (navAvatarElem) navAvatarElem.textContent = firstLetter;
+    renderAvatarElement(avatarElem, user.avatarUrl, firstLetter);
+    renderAvatarElement(navAvatarElem, user.avatarUrl, firstLetter);
+
     const roleBadgeElem = document.getElementById('profile-role-badge');
-if (roleBadgeElem) {
-    if (user.role === 'ADMIN') {
-        roleBadgeElem.textContent = '🛡️ מנהלת מערכת';
-        roleBadgeElem.style.background = '#fef3c7';
-        roleBadgeElem.style.color = '#92400e';
-    } else if (user.isTrainer) {
-        roleBadgeElem.textContent = '🏅 מאמנת מוסמכת';
-        roleBadgeElem.style.background = '#dcfce7';
-        roleBadgeElem.style.color = '#166534';
-    } else {
-        roleBadgeElem.textContent = '🏃‍♀️ מתאמנת ב-FitBuddy';
-        roleBadgeElem.style.background = '#e0e7ff';
-        roleBadgeElem.style.color = '#3730a3';
+    if (roleBadgeElem) {
+        if (user.role === 'ADMIN') {
+            roleBadgeElem.textContent = '🛡️ מנהלת מערכת';
+            roleBadgeElem.style.background = '#fef3c7';
+            roleBadgeElem.style.color = '#92400e';
+        } else if (user.isTrainer) {
+            roleBadgeElem.textContent = '🏅 מאמנת מוסמכת';
+            roleBadgeElem.style.background = '#dcfce7';
+            roleBadgeElem.style.color = '#166534';
+        } else {
+            roleBadgeElem.textContent = '🏃‍♀️ מתאמנת ב-FitBuddy';
+            roleBadgeElem.style.background = '#e0e7ff';
+            roleBadgeElem.style.color = '#3730a3';
+        }
     }
-}
+
+    if (bioTextElem) {
+        if (user.bio && user.bio.trim()) {
+            bioTextElem.textContent = user.bio.trim();
+            bioTextElem.style.color = '#475569';
+        } else {
+            bioTextElem.textContent = 'עדיין לא הוספת ביו — לחצי על "עריכת פרופיל" כדי לספר קצת על עצמך ✨';
+            bioTextElem.style.color = '#94a3b8';
+        }
+    }
+
     if (locText) {
         locText.textContent = user.area || 'לא צוין';
     }
@@ -92,13 +165,201 @@ async function loadUserProfile() {
         if (user && user.id) {
             sessionStorage.setItem('fitbuddy_user', JSON.stringify(user));
             renderProfileDetails(user);
+            return user;
         }
     } catch (error) {
         console.error('Failed to load profile:', error);
         const fallbackUser = getCurrentUserData();
         if (fallbackUser) {
             renderProfileDetails(fallbackUser);
+            return fallbackUser;
         }
+    }
+    return getCurrentUserData();
+}
+
+function renderMyPostsList(posts) {
+    const container = document.getElementById('my-posts-list');
+    if (!container) return;
+
+    if (!posts || posts.length === 0) {
+        container.innerHTML = '<p style="color:#64748b; font-size:0.92rem;">עדיין לא פרסמת פוסטים. העלי תמונה או כתבי עדכון מהאימון האחרון שלך! 💪</p>';
+        return;
+    }
+
+    container.innerHTML = posts.map(post => {
+        const authorName = post.author?.name || currentProfile?.name || 'משתמש';
+        const firstLetter = authorName.trim().charAt(0) || '?';
+        const { displayDate, timeStr } = formatWorkoutDateTime(post.createdAt);
+        const safeId = escapeHTML(post.id);
+
+        const avatarHTML = isSafeImageUrl(post.author?.avatarUrl)
+            ? `<img src="${escapeHTML(post.author.avatarUrl)}" alt="" style="width:38px; height:38px; border-radius:50%; object-fit:cover;">`
+            : `<div style="width:38px; height:38px; border-radius:50%; background:#e0e7ff; color:#3730a3; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.95rem;">${escapeHTML(firstLetter)}</div>`;
+
+        const captionHTML = post.caption
+            ? `<p style="color:#1e293b; font-size:0.96rem; margin-top:10px; line-height:1.55; white-space:pre-line;">${escapeHTML(post.caption)}</p>`
+            : '';
+
+        const imageHTML = isSafeImageUrl(post.imageUrl)
+            ? `<img src="${escapeHTML(post.imageUrl)}" alt="תמונה מהאימון" style="width:100%; max-height:360px; object-fit:cover; border-radius:12px; margin-top:10px; border:1px solid #e2e8f0;">`
+            : '';
+
+        return `
+            <div style="background:white; border:1px solid #e2e8f0; border-radius:14px; padding:15px; margin-bottom:14px; box-shadow:0 2px 6px rgba(15,23,42,0.03);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        ${avatarHTML}
+                        <div>
+                            <div style="font-weight:700; color:#1e293b; font-size:0.96rem;">${escapeHTML(authorName)}</div>
+                            <div style="font-size:0.8rem; color:#94a3b8;">📅 ${escapeHTML(displayDate)} • ⏰ ${escapeHTML(timeStr)}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="deleteMyPost('${safeId}')" style="background:#fee2e2; color:#dc2626; border:none; padding:6px 12px; border-radius:8px; font-size:0.82rem; font-weight:600; cursor:pointer;">🗑️ מחק</button>
+                </div>
+                ${captionHTML}
+                ${imageHTML}
+            </div>
+        `;
+    }).join('');
+}
+
+async function loadMyPosts() {
+    const container = document.getElementById('my-posts-list');
+    try {
+        const posts = await apiFetch('/api/posts/me');
+        renderMyPostsList(Array.isArray(posts) ? posts : []);
+    } catch (error) {
+        console.error('Failed to load posts:', error);
+        if (container) {
+            container.innerHTML = '<p style="color:#dc2626; font-size:0.9rem;">לא הצלחנו לטעון את הפוסטים כרגע.</p>';
+        }
+    }
+}
+
+window.deleteMyPost = async function (postId) {
+    if (!confirm('למחוק את הפוסט לצמיתות?')) {
+        return;
+    }
+
+    try {
+        await apiFetch(`/api/posts/${encodeURIComponent(postId)}`, {
+            method: 'DELETE'
+        });
+        await loadMyPosts();
+    } catch (error) {
+        alert(error.message || 'שגיאה במחיקת הפוסט');
+    }
+};
+
+function updateStarPickerUI(rating) {
+    selectedStarRating = rating;
+    const buttons = document.querySelectorAll('#star-picker .star-btn');
+    buttons.forEach(btn => {
+        const val = Number(btn.dataset.rating);
+        btn.style.opacity = val <= rating ? '1' : '0.3';
+        btn.style.transform = val === rating ? 'scale(1.15)' : 'scale(1)';
+    });
+    const label = document.getElementById('selected-rating-label');
+    if (label) {
+        label.textContent = `${rating} מתוך 5`;
+    }
+}
+
+function renderReviewsListHTML(reviews) {
+    if (!reviews || reviews.length === 0) {
+        return '<p style="color:#64748b; font-size:0.9rem;">עדיין לא התקבלו דירוגים או חוות דעת.</p>';
+    }
+
+    return reviews.map(r => {
+        const authorName = r.author?.name || 'מתאמן/ת';
+        const firstLetter = authorName.trim().charAt(0) || '?';
+        const { displayDate } = formatWorkoutDateTime(r.updatedAt || r.createdAt);
+        const stars = '⭐'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)));
+        const commentHTML = r.comment
+            ? `<p style="color:#334155; font-size:0.92rem; margin-top:6px; line-height:1.45;">${escapeHTML(r.comment)}</p>`
+            : '';
+
+        const avatarHTML = isSafeImageUrl(r.author?.avatarUrl)
+            ? `<img src="${escapeHTML(r.author.avatarUrl)}" alt="" style="width:34px; height:34px; border-radius:50%; object-fit:cover;">`
+            : `<div style="width:34px; height:34px; border-radius:50%; background:#e0e7ff; color:#3730a3; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.9rem;">${escapeHTML(firstLetter)}</div>`;
+
+        return `
+            <div style="background:white; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        ${avatarHTML}
+                        <div>
+                            <div style="font-weight:700; color:#1e293b; font-size:0.95rem;">${escapeHTML(authorName)}</div>
+                            <div style="font-size:0.78rem; color:#94a3b8;">${escapeHTML(displayDate)}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:0.95rem;">${stars}</div>
+                </div>
+                ${commentHTML}
+            </div>
+        `;
+    }).join('');
+}
+
+async function loadMyRatingSummary(userId) {
+    if (!userId) return;
+    const ratingValEl = document.getElementById('profile-rating-value');
+    const ratingLabelEl = document.getElementById('profile-rating-label');
+    const container = document.getElementById('trainer-reviews-container');
+
+    try {
+        const data = await apiFetch(`/api/reviews/trainer/${encodeURIComponent(userId)}`);
+        if (ratingValEl) {
+            ratingValEl.textContent = data.count > 0 ? `${data.averageRating} ⭐` : 'חדש ⭐';
+        }
+        if (ratingLabelEl) {
+            ratingLabelEl.textContent = data.count > 0 ? `דירוג (${data.count})` : 'דירוג';
+        }
+        if (container) {
+            const header = `<div style="font-weight:700; color:#1e293b; margin-bottom:10px;">💬 חוות דעת שהתקבלו עליי (${data.count})</div>`;
+            container.innerHTML = header + renderReviewsListHTML(data.reviews);
+        }
+    } catch (error) {
+        console.error('Failed to load trainer reviews:', error);
+        if (container) {
+            container.innerHTML = '<p style="color:#64748b; font-size:0.9rem;">לא ניתן לטעון חוות דעת כרגע.</p>';
+        }
+    }
+}
+
+async function loadTrainersForReview(currentUserId) {
+    const selectEl = document.getElementById('review-trainer-select');
+    const submitBtn = document.getElementById('submit-review-btn');
+    if (!selectEl) return;
+
+    try {
+        const trainers = await apiFetch('/api/reviews/trainers');
+        const otherTrainers = (Array.isArray(trainers) ? trainers : []).filter(t => t.id !== currentUserId);
+
+        if (otherTrainers.length === 0) {
+            selectEl.innerHTML = '<option value="">אין כרגע מאמנים נוספים זמינים לדירוג</option>';
+            if (submitBtn) submitBtn.disabled = true;
+            return;
+        }
+
+        if (submitBtn) submitBtn.disabled = false;
+        selectEl.innerHTML = '<option value="">-- בחרי מאמן/ת לדירוג --</option>' + otherTrainers.map(t => {
+            const ratingStr = t.ratingCount > 0 ? ` (${t.averageRating} ⭐)` : ' (חדש)';
+            const areaStr = t.area ? ` • ${t.area}` : '';
+            return `<option value="${escapeHTML(t.id)}">${escapeHTML(t.name)}${escapeHTML(areaStr)}${escapeHTML(ratingStr)}</option>`;
+        }).join('');
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const preselectId = urlParams.get('rateTrainer');
+        if (preselectId && otherTrainers.some(t => t.id === preselectId)) {
+            selectEl.value = preselectId;
+            const section = document.getElementById('reviews-section');
+            if (section) section.scrollIntoView({ behavior: 'smooth' });
+        }
+    } catch (error) {
+        console.error('Failed to load trainers list:', error);
+        selectEl.innerHTML = '<option value="">שגיאה בטעינת רשימת המאמנים</option>';
     }
 }
 
@@ -286,6 +547,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     initNavbar('profile');
+    updateStarPickerUI(5);
+
+    document.querySelectorAll('#star-picker .star-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            updateStarPickerUI(Number(btn.dataset.rating));
+        });
+    });
 
     const editBtn = document.getElementById('edit-profile-btn');
     const saveBtn = document.getElementById('save-profile-btn');
@@ -293,16 +561,70 @@ document.addEventListener('DOMContentLoaded', async () => {
     const displaySection = document.getElementById('display-details');
     const editSection = document.getElementById('edit-form-section');
 
+    const editAvatarFile = document.getElementById('edit-avatar-file');
+    const editAvatarPreview = document.getElementById('edit-avatar-preview');
+    const removeAvatarBtn = document.getElementById('remove-avatar-btn');
     const editName = document.getElementById('edit-name');
+    const editBio = document.getElementById('edit-bio');
     const editLoc = document.getElementById('edit-loc');
     const editLevel = document.getElementById('edit-level');
     const editSport = document.getElementById('edit-sport');
     const editTime = document.getElementById('edit-time');
 
+    if (editAvatarFile) {
+        editAvatarFile.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const compressedDataUrl = await compressImageFile(file);
+                pendingAvatarUrl = compressedDataUrl;
+                if (editAvatarPreview) {
+                    editAvatarPreview.src = compressedDataUrl;
+                    editAvatarPreview.style.display = 'block';
+                }
+                if (removeAvatarBtn) {
+                    removeAvatarBtn.style.display = 'inline-block';
+                }
+            } catch (err) {
+                alert(err.message || 'לא הצלחנו לעבד את התמונה');
+            }
+        });
+    }
+
+    if (removeAvatarBtn) {
+        removeAvatarBtn.addEventListener('click', () => {
+            pendingAvatarUrl = null;
+            if (editAvatarFile) editAvatarFile.value = '';
+            if (editAvatarPreview) {
+                editAvatarPreview.src = '';
+                editAvatarPreview.style.display = 'none';
+            }
+            removeAvatarBtn.style.display = 'none';
+        });
+    }
+
     if (editBtn) {
         editBtn.addEventListener('click', () => {
             const profile = currentProfile || getCurrentUserData() || {};
+            pendingAvatarUrl = undefined;
+            if (editAvatarFile) editAvatarFile.value = '';
+
+            if (isSafeImageUrl(profile.avatarUrl)) {
+                if (editAvatarPreview) {
+                    editAvatarPreview.src = profile.avatarUrl;
+                    editAvatarPreview.style.display = 'block';
+                }
+                if (removeAvatarBtn) removeAvatarBtn.style.display = 'inline-block';
+            } else {
+                if (editAvatarPreview) {
+                    editAvatarPreview.src = '';
+                    editAvatarPreview.style.display = 'none';
+                }
+                if (removeAvatarBtn) removeAvatarBtn.style.display = 'none';
+            }
+
             editName.value = profile.name || '';
+            editBio.value = profile.bio || '';
             editLoc.value = profile.area || '';
             editLevel.value = profile.level || '';
             editSport.value = profile.preferredCategory || '';
@@ -316,6 +638,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (cancelBtn) {
         cancelBtn.addEventListener('click', () => {
+            pendingAvatarUrl = undefined;
             editSection.style.display = 'none';
             displaySection.style.display = 'flex';
             editBtn.style.display = 'inline-block';
@@ -332,11 +655,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const payload = {
                 name: trimmedName,
+                bio: editBio.value.trim() || null,
                 area: editLoc.value.trim() || null,
                 level: editLevel.value || null,
                 preferredCategory: editSport.value || null,
                 preferredTime: editTime.value.trim() || null
             };
+
+            if (pendingAvatarUrl !== undefined) {
+                payload.avatarUrl = pendingAvatarUrl;
+            }
 
             saveBtn.disabled = true;
             saveBtn.textContent = 'שומר...';
@@ -347,6 +675,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     body: JSON.stringify(payload)
                 });
 
+                pendingAvatarUrl = undefined;
                 sessionStorage.setItem('fitbuddy_user', JSON.stringify(updatedUser));
                 renderProfileDetails(updatedUser);
 
@@ -362,5 +691,125 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    await Promise.all([loadUserProfile(), loadMyWorkouts()]);
+    // Post image selection & publishing
+    const postImageFile = document.getElementById('post-image-file');
+    const postImagePreview = document.getElementById('post-image-preview');
+    const removePostImageBtn = document.getElementById('remove-post-image-btn');
+    const publishPostBtn = document.getElementById('publish-post-btn');
+
+    if (postImageFile) {
+        postImageFile.addEventListener('change', async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+                const compressedDataUrl = await compressImageFile(file, 900, 0.82);
+                pendingPostImageUrl = compressedDataUrl;
+                if (postImagePreview) {
+                    postImagePreview.src = compressedDataUrl;
+                    postImagePreview.style.display = 'block';
+                }
+                if (removePostImageBtn) {
+                    removePostImageBtn.style.display = 'inline-block';
+                }
+            } catch (err) {
+                alert(err.message || 'לא הצלחנו לעבד את התמונה');
+            }
+        });
+    }
+
+    if (removePostImageBtn) {
+        removePostImageBtn.addEventListener('click', () => {
+            pendingPostImageUrl = null;
+            if (postImageFile) postImageFile.value = '';
+            if (postImagePreview) {
+                postImagePreview.src = '';
+                postImagePreview.style.display = 'none';
+            }
+            removePostImageBtn.style.display = 'none';
+        });
+    }
+
+    if (publishPostBtn) {
+        publishPostBtn.addEventListener('click', async () => {
+            const captionInput = document.getElementById('post-caption-input');
+            const caption = captionInput ? captionInput.value.trim() : '';
+
+            if (!caption && !pendingPostImageUrl) {
+                alert('יש לכתוב טקסט או לבחור תמונה לפני פרסום הפוסט.');
+                return;
+            }
+
+            publishPostBtn.disabled = true;
+            publishPostBtn.textContent = 'מפרסם...';
+
+            try {
+                await apiFetch('/api/posts', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        caption: caption || null,
+                        imageUrl: pendingPostImageUrl || null
+                    })
+                });
+
+                if (captionInput) captionInput.value = '';
+                pendingPostImageUrl = null;
+                if (postImageFile) postImageFile.value = '';
+                if (postImagePreview) {
+                    postImagePreview.src = '';
+                    postImagePreview.style.display = 'none';
+                }
+                if (removePostImageBtn) removePostImageBtn.style.display = 'none';
+
+                await loadMyPosts();
+            } catch (error) {
+                alert(error.message || 'שגיאה בפרסום הפוסט');
+            } finally {
+                publishPostBtn.disabled = false;
+                publishPostBtn.textContent = '📸 פרסם פוסט';
+            }
+        });
+    }
+
+    const submitReviewBtn = document.getElementById('submit-review-btn');
+    if (submitReviewBtn) {
+        submitReviewBtn.addEventListener('click', async () => {
+            const trainerId = document.getElementById('review-trainer-select')?.value;
+            const comment = document.getElementById('review-comment-input')?.value.trim() || null;
+
+            if (!trainerId) {
+                alert('יש לבחור מאמן/ת מתוך הרשימה.');
+                return;
+            }
+
+            submitReviewBtn.disabled = true;
+            submitReviewBtn.textContent = 'שולח דירוג...';
+
+            try {
+                await apiFetch(`/api/reviews/trainer/${encodeURIComponent(trainerId)}`, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        rating: selectedStarRating,
+                        comment
+                    })
+                });
+
+                document.getElementById('review-comment-input').value = '';
+                alert('הדירוג והתגובה נשמרו בהצלחה! ⭐');
+                await loadTrainersForReview(currentProfile?.id);
+            } catch (error) {
+                alert(error.message || 'שגיאה בשליחת הדירוג');
+            } finally {
+                submitReviewBtn.disabled = false;
+                submitReviewBtn.textContent = '⭐ שלח דירוג ותגובה';
+            }
+        });
+    }
+
+    const user = await loadUserProfile();
+    await Promise.all([
+        loadMyWorkouts(),
+        loadMyPosts(),
+        loadMyRatingSummary(user?.id),
+        loadTrainersForReview(user?.id)
+    ]);
 });

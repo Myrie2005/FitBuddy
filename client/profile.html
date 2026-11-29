@@ -29,21 +29,22 @@
     <div class="container">
         <div style="text-align: center; margin-bottom: 25px;">
             <h1 style="font-size: 2rem; color: #1e293b;">הדשבורד האישי שלי</h1>
-            <p style="color: #64748b;">ניהול פרופיל, האימונים שיצרתי ומפת פעילות בסביבה</p>
+            <p style="color: #64748b;">ניהול פרופיל, האימונים שיצרתי, פוסטים מהאימונים ודירוג מאמנים</p>
         </div>
 
         <div class="profile-grid">
             <div class="profile-sidebar">
-                <div class="profile-big-avatar" id="profile-big-avatar">...</div>
+                <div class="profile-big-avatar" id="profile-big-avatar" style="overflow: hidden;">...</div>
                 <h2 id="profile-user-name" style="font-size: 1.4rem; color: #1a202c;">טוען...</h2>
                 <button id="edit-profile-btn" class="btn btn-secondary" style="margin-top: 10px; padding: 8px 16px; font-size: 0.9rem;">✏️ עריכת פרופיל</button>
                 <br>
                 <span id="profile-role-badge" class="card-tag" style="margin-top: 8px;">טוען תפקיד...</span>
+                <p id="profile-bio-text" style="color: #475569; font-size: 0.92rem; margin-top: 10px; line-height: 1.5; white-space: pre-line;"></p>
 
                 <div class="profile-stats">
                     <div class="stat-box"><strong id="my-workouts-count">0</strong><span>הפעילויות שלי</span></div>
                     <div class="stat-box"><strong id="organized-workouts-count">0</strong><span>אימונים שיצרתי</span></div>
-                    <div class="stat-box"><strong>4.9 ⭐</strong><span>דירוג</span></div>
+                    <div class="stat-box"><strong id="profile-rating-value">— ⭐</strong><span id="profile-rating-label">דירוג</span></div>
                 </div>
 
                 <div class="profile-details-list" id="display-details">
@@ -54,8 +55,18 @@
                 </div>
 
                 <div id="edit-form-section" style="display: none; text-align: right; margin-top: 15px;">
-                    <label style="font-size:0.85rem; color:#718096;">שם:</label>
+                    <label style="font-size:0.85rem; color:#718096;">תמונת פרופיל:</label>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px; margin-top: 4px;">
+                        <img id="edit-avatar-preview" src="" alt="תצוגה מקדימה" style="display: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #cbd5e1;">
+                        <input type="file" id="edit-avatar-file" accept="image/*" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                    </div>
+                    <button type="button" id="remove-avatar-btn" style="display: none; background: #fee2e2; color: #dc2626; border: none; padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; margin-bottom: 10px;">🗑️ הסר תמונה</button>
+
+                    <label style="font-size:0.85rem; color:#718096; display: block;">שם:</label>
                     <input type="text" id="edit-name" class="form-control" style="margin-bottom: 8px; padding: 8px;">
+
+                    <label style="font-size:0.85rem; color:#718096;">ביו (קצת עליי):</label>
+                    <textarea id="edit-bio" class="form-control" rows="3" maxlength="300" placeholder="ספרי קצת על עצמך, תחומי עניין ויעדי כושר..." style="margin-bottom: 8px; padding: 8px; resize: vertical;"></textarea>
 
                     <label style="font-size:0.85rem; color:#718096;">אזור אימונים:</label>
                     <input type="text" id="edit-loc" class="form-control" placeholder="לדוגמה: בית וגן, ירושלים" style="margin-bottom: 8px; padding: 8px;">
@@ -102,6 +113,79 @@
                         <p style="color:#64748b; font-size:0.95rem;">טוען את הפעילויות שלך...</p>
                     </div>
                 </div>
+
+                <hr style="border: 0; border-top: 1px solid #edf2f7; margin-bottom: 22px;">
+
+                <!-- אזור פוסטים ותמונות מאימונים -->
+                <div id="posts-section" style="margin-bottom: 25px;">
+                    <h3 style="font-size: 1.2rem; color: #1a202c; margin-bottom: 6px;">📸 הפוסטים והתמונות שלי מהאימונים</h3>
+                    <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 14px;">שתפי תמונות, חוויות והישגים מהאימונים שלך</p>
+
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 18px;">
+                        <div style="font-weight: 700; color: #1e293b; margin-bottom: 10px;">✍️ פרסום פוסט חדש</div>
+
+                        <div style="margin-bottom: 10px;">
+                            <textarea id="post-caption-input" class="form-control" rows="2" maxlength="1000" placeholder="איך היה האימון היום? ספרי על המסלול, האווירה או ההישגים שלך..." style="padding: 10px; resize: vertical;"></textarea>
+                        </div>
+
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 4px;">📷 הוספת תמונה מהאימון (אופציונלי):</label>
+                            <input type="file" id="post-image-file" accept="image/*" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                            <div style="margin-top: 10px;">
+                                <img id="post-image-preview" src="" alt="תצוגה מקדימה לפוסט" style="display: none; max-width: 100%; max-height: 240px; border-radius: 12px; object-fit: cover; border: 1px solid #cbd5e1;">
+                                <button type="button" id="remove-post-image-btn" style="display: none; margin-top: 6px; background: #fee2e2; color: #dc2626; border: none; padding: 5px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">🗑️ הסר תמונה</button>
+                            </div>
+                        </div>
+
+                        <button type="button" id="publish-post-btn" class="btn btn-primary" style="padding: 10px 18px; font-size: 0.92rem;">📸 פרסם פוסט</button>
+                    </div>
+
+                    <div id="my-posts-list">
+                        <p style="color:#64748b; font-size:0.9rem;">טוען פוסטים...</p>
+                    </div>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid #edf2f7; margin-bottom: 22px;">
+
+                <!-- אזור דירוג מאמנים וחוות דעת -->
+                <div id="reviews-section" style="margin-bottom: 25px;">
+                    <h3 style="font-size: 1.2rem; color: #1a202c; margin-bottom: 6px;">⭐ דירוג מאמנים וחוות דעת</h3>
+                    <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 14px;">דרגי מאמנים שהתאמנת איתם וצפי בחוות הדעת</p>
+
+                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 18px;">
+                        <div style="font-weight: 700; color: #1e293b; margin-bottom: 10px;">✍️ כתיבת דירוג ותגובה למאמן/ת</div>
+                        <div style="margin-bottom: 10px;">
+                            <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 4px;">בחרי מאמן/ת:</label>
+                            <select id="review-trainer-select" class="form-control" style="padding: 9px;">
+                                <option value="">טוען רשימת מאמנים...</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom: 10px;">
+                            <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 4px;">דירוג כוכבים:</label>
+                            <div id="star-picker" style="display: flex; gap: 6px; align-items: center;">
+                                <button type="button" class="star-btn" data-rating="1" style="font-size: 1.5rem; background: none; border: none; cursor: pointer; padding: 2px;">⭐</button>
+                                <button type="button" class="star-btn" data-rating="2" style="font-size: 1.5rem; background: none; border: none; cursor: pointer; padding: 2px;">⭐</button>
+                                <button type="button" class="star-btn" data-rating="3" style="font-size: 1.5rem; background: none; border: none; cursor: pointer; padding: 2px;">⭐</button>
+                                <button type="button" class="star-btn" data-rating="4" style="font-size: 1.5rem; background: none; border: none; cursor: pointer; padding: 2px;">⭐</button>
+                                <button type="button" class="star-btn" data-rating="5" style="font-size: 1.5rem; background: none; border: none; cursor: pointer; padding: 2px;">⭐</button>
+                                <span id="selected-rating-label" style="font-size: 0.88rem; color: #475569; font-weight: 600; margin-right: 6px;">5 מתוך 5</span>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 4px;">תגובה על המאמן/ת (אופציונלי):</label>
+                            <textarea id="review-comment-input" class="form-control" rows="2" maxlength="500" placeholder="איך היה האימון? ספרי על המקצועיות, האווירה והיחס..." style="padding: 9px; resize: vertical;"></textarea>
+                        </div>
+
+                        <button type="button" id="submit-review-btn" class="btn btn-primary" style="padding: 10px 18px; font-size: 0.92rem;">⭐ שלח דירוג ותגובה</button>
+                    </div>
+
+                    <div id="trainer-reviews-container">
+                        <p style="color:#64748b; font-size:0.9rem;">טוען חוות דעת...</p>
+                    </div>
+                </div>
+
                 <hr style="border: 0; border-top: 1px solid #edf2f7; margin-bottom: 20px;">
                 <h3 style="font-size: 1.2rem; color: #1a202c;">🗺️ מפת אימונים בסביבה שלי (ירושלים)</h3>
                 <p style="font-size: 0.9rem; color: #718096; margin-top: 4px;">נקודות מפגש פעילות באיזור בית וגן וגן סאקר</p>

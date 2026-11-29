@@ -7,6 +7,7 @@ export const updateProfileSchema = z
     area: z.string().trim().max(60).nullable(),
     level: z.enum(Level).nullable(),
     bio: z.string().trim().max(300).nullable(),
+    avatarUrl: z.string().max(1_500_000).nullable(),
     preferredCategory: z.enum(Category).nullable(),
     preferredTime: z.string().trim().max(50).nullable(),
   })

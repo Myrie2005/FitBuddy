@@ -15,6 +15,7 @@ const publicUser = {
   area: true,
   level: true,
   bio: true,
+  avatarUrl: true,
   preferredCategory: true,
   preferredTime: true,
   createdAt: true,
