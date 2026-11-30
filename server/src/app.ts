@@ -10,6 +10,7 @@ import { reportsRouter } from './routes/reports.js';
 import { reviewsRouter } from './routes/reviews.js';
 import { usersRouter } from './routes/users.js';
 import { workoutsRouter } from './routes/workouts.js';
+import { messagesRouter } from './routes/messages.js';
 
 export function createApp() {
   const app = express();
@@ -36,6 +37,7 @@ export function createApp() {
   app.use('/api/reviews', reviewsRouter);
   app.use('/api/posts', postsRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/messages', messagesRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
