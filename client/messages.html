@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitBuddy - הודעות וצ'אט</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .chat-page {
+            max-width: 1150px;
+            margin: 28px auto;
+            padding: 0 16px;
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 20px;
+            min-height: 580px;
+        }
+        
+        .chat-sidebar,
+        .chat-main {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        
+        .chat-tab {
+            flex: 1;
+            padding: 8px 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            border-radius: 10px;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .chat-tab.active {
+            background: #4361ee;
+            color: #fff;
+            border-color: #4361ee;
+        }
+        
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .chat-input {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+        }
+        
+        .chat-list {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+            max-height: 430px;
+        }
+        
+        .chat-item {
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            text-align: right;
+            background: #fff;
+            transition: background 0.15s;
+        }
+        
+        .chat-item:hover,
+        .chat-item.active {
+            background: #eef2ff;
+            border-color: #4361ee;
+        }
+        
+        .chat-item-name {
+            font-weight: 700;
+            color: #0f172a;
+        }
+        
+        .chat-item-sub {
+            font-size: 0.82rem;
+            color: #64748b;
+            margin-top: 3px;
+        }
+        
+        .chat-header {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+        
+        .messages-box {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 8px 4px;
+            max-height: 410px;
+        }
+        
+        .msg-bubble {
+            max-width: 72%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        
+        .msg-mine {
+            align-self: flex-start;
+            background: #4361ee;
+            color: #fff;
+        }
+        
+        .msg-other {
+            align-self: flex-end;
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        
+        .msg-time {
+            font-size: 0.72rem;
+            opacity: 0.75;
+            margin-top: 4px;
+        }
+        
+        .send-form {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 12px;
+        }
+        
+        .btn-send {
+            background: #4361ee;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 0 18px;
+            font-family: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        
+        .chat-empty {
+            color: #64748b;
+            text-align: center;
+            margin: auto;
+            padding: 24px;
+        }
+        
+        @media (max-width: 820px) {
+            .chat-page {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="logo">🏃‍♂️ FitBuddy</a>
+        <div class="nav-right">
+            <div class="nav-links">
+                <a href="index.html" id="nav-home">בית</a>
+                <a href="workouts.html" id="nav-workouts">🔍 חיפוש אימונים</a>
+                <a href="create.html" id="nav-create">➕ פעילות חדשה</a>
+                <a href="messages.html" id="nav-messages" class="active">💬 הודעות</a>
+                <a href="profile.html" id="nav-profile">👤 דשבורד ופרופיל</a>
+                <a href="admin.html" id="nav-admin" style="display: none;">🛡️ ניהול מערכת</a>
+            </div>
+            <div id="guest-actions" class="nav-actions">
+                <a href="auth.html" class="btn-login-nav">התחברות / הרשמה</a>
+            </div>
+            <div id="user-actions" class="nav-actions" style="display: none;">
+                <a href="profile.html" class="profile-avatar-btn" id="nav-avatar" title="הדשבורד שלי">מ</a>
+                <button class="btn-logout" onclick="logoutUser()">התנתק</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="chat-page">
+        <aside class="chat-sidebar">
+            <div class="chat-tabs">
+                <button type="button" class="chat-tab active" id="tab-conversations">שיחות שלי</button>
+                <button type="button" class="chat-tab" id="tab-search">חיפוש אנשים</button>
+            </div>
+
+            <div id="search-filters" style="display: none;">
+                <input type="text" id="search-query" class="chat-input" placeholder="חיפוש לפי שם או אזור..." style="margin-bottom: 8px;">
+                <div class="filter-row">
+                    <input type="text" id="search-area" class="chat-input" placeholder="אזור (למשל ירושלים)">
+                    <select id="search-category" class="chat-input">
+                        <option value="">כל ענפי הספורט</option>
+                        <option value="RUNNING">ריצה</option>
+                        <option value="WALKING">הליכה</option>
+                        <option value="STRENGTH">כוח וכושר</option>
+                        <option value="YOGA">יוגה ופילאטיס</option>
+                        <option value="BASKETBALL">כדורסל</option>
+                        <option value="FOOTBALL">כדורגל</option>
+                        <option value="TENNIS">טניס / פדל</option>
+                        <option value="CYCLING">רכיבת אופניים</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="sidebar-list" class="chat-list">
+                <div class="chat-empty">טוען...</div>
+            </div>
+        </aside>
+
+        <section class="chat-main">
+            <div id="chat-header" class="chat-header">בחר משתמש או שיחה כדי להתחיל</div>
+            <div id="messages-box" class="messages-box">
+                <div class="chat-empty">אין שיחה פתוחה כרגע. אפשר לבחור שיחה קיימת או לחפש מתאמנים/מאמנים לפי אזור וענף ספורט.</div>
+            </div>
+            <form id="send-form" class="send-form" style="display: none;">
+                <input type="text" id="message-input" class="chat-input" placeholder="כתוב הודעה..." maxlength="1000" required>
+                <button type="submit" class="btn-send">שלח</button>
+            </form>
+        </section>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/messages.js"></script>
+</body>
+
+</html>
