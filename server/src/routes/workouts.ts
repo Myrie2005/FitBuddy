@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { config } from '../config/all.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { HttpError, forbidden, notFound } from '../core/errors.js';
 import { prisma } from '../core/prisma.js';
@@ -6,6 +7,8 @@ import { emit } from '../core/socket.js';
 import { optionalAuth, requireAuth, requireTrainer } from '../middleware/auth.js';
 import { idParam } from '../schemas/common.js';
 import { createWorkoutSchema, listWorkoutsQuery, updateWorkoutSchema } from '../schemas/workout.js';
+import { getWeather } from '../core/weather.js';
+import { decideWeather } from '../core/weatherPolicy.js';
 import { toWorkoutDto, workoutInclude } from '../core/workoutDto.js';
 
 export const workoutsRouter = Router();
@@ -27,6 +30,18 @@ async function assertCanEdit(workoutId: string, user: NonNullable<Express.Reques
   if (workout.creatorId !== user.id && user.role !== 'ADMIN') {
     throw forbidden('Only the organizer or an admin can change this workout');
   }
+}
+
+/** Rejects the workout if it will be too hot or too cold. With no weather data it is accepted. */
+async function assertWeatherAllows(workout: { location: string; lat?: number; lng?: number; startTime: Date }) {
+  const weather = await getWeather(workout);
+  if (!weather.ok) {
+    console.warn(
+      `[weather] no data for workout at ${workout.startTime.toISOString()}, accepting it: ${weather.reason}`,
+    );
+  }
+  const decision = decideWeather(weather.ok ? weather.tempC : null, config.weather);
+  if (!decision.allowed) throw new HttpError(422, decision.message, decision.code);
 }
 
 // GET /api/workouts?category=RUNNING&level=ALL&q=פארק&from=...&to=...&includePast=true&limit=50
@@ -85,6 +100,7 @@ workoutsRouter.get('/:id/participants', async (req, res) => {
 workoutsRouter.post('/', requireAuth, requireTrainer, async (req, res) => {
   const data = createWorkoutSchema.parse(req.body);
   const userId = req.user!.id;
+  await assertWeatherAllows(data);
 
   const workout = await prisma.workout.create({
     data: {

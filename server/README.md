@@ -480,6 +480,12 @@ new Date(`${date}T${time}`).toISOString()
 
 Use a future date when creating a new workout.
 
+**Weather check:** creating a workout looks up the temperature in OpenWeatherMap (`src/core/weather.ts`): the
+current weather if it starts within 90 minutes, otherwise the 5-day forecast. Below `WEATHER_MIN_TEMP_C` (0) or
+above `WEATHER_MAX_TEMP_C` (35) the request fails with 422 (`src/core/weatherPolicy.ts`). Without weather data
+(no `OPENWEATHER_API_KEY`, API error, timeout, unknown location, start beyond the forecast) the workout is accepted and a warning is logged.
+`lat`/`lng` are used when both are sent; otherwise `location` is geocoded. Editing a workout does not check the weather.
+
 Workout in responses:
 
 ```json
@@ -568,6 +574,7 @@ Codes worth handling in the client:
 | 409 | `WORKOUT_FULL`, `ALREADY_REGISTERED`, `MAX_BELOW_REGISTERED`, `ALREADY_REPORTED` |
 | 413 | `PAYLOAD_TOO_LARGE` (body over 100kb) |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` (unsupported body charset) |
+| 422 | `WEATHER_TOO_COLD`, `WEATHER_TOO_HOT` (workout creation) |
 
 Authentication also handles:
 
