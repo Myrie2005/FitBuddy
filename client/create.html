@@ -135,6 +135,25 @@
             arrow.textContent = isHidden ? '⌃' : '⌄';
         }
 
+        /** Hebrew text for weather rejections; null for any other error. */
+        function weatherErrorMessage(error) {
+            const texts = {
+                WEATHER_TOO_COLD: { reason: 'קר מדי', limit: 'המינימום המותר' },
+                WEATHER_TOO_HOT: { reason: 'חם מדי', limit: 'המקסימום המותר' }
+            };
+            const text = texts[error.code];
+            if (!text) return null;
+
+            const base = `לא ניתן לפרסם את האימון: צפוי להיות ${text.reason} במועד שנבחר.`;
+            // The server message (weatherPolicy.ts) holds the expected temperature, then the limit.
+            const temps = [...error.message.matchAll(/(-?\d+(?:\.\d+)?)°C/g)].map((m) => m[1]);
+            if (temps.length !== 2) return base;
+
+            // Left-to-right marks keep the minus sign in place inside Hebrew text.
+            const [expected, limit] = temps.map((t) => `\u200E${t}°C\u200E`);
+            return `${base}\nהטמפרטורה הצפויה: ${expected}, ${text.limit}: ${limit}.`;
+        }
+
         async function handleCreateWorkout(e) {
             e.preventDefault();
 
@@ -182,7 +201,7 @@
                 });
                 window.location.href = 'profile.html';
             } catch (error) {
-                alert(error.message || 'שגיאה בפרסום הפעילות. בדקי שכל השדות תקינים ושהתאריך עתידי.');
+                alert(weatherErrorMessage(error) || error.message || 'שגיאה בפרסום הפעילות. בדקי שכל השדות תקינים ושהתאריך עתידי.');
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'פרסם פעילות';
             }
