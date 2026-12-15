@@ -28,7 +28,7 @@ async function apiFetch(path, options = {}) {
 
     if (!response.ok) {
         const error = new Error(
-            data?.message || 'Request failed'
+            data?.error || data?.message || 'Request failed'
         );
 
         error.status = response.status;
