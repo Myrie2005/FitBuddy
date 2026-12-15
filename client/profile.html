@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FitBuddy - הדשבורד האישי שלי</title>
     <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="css/style.css">
 </head>
 
@@ -187,9 +188,9 @@
                 </div>
 
                 <hr style="border: 0; border-top: 1px solid #edf2f7; margin-bottom: 20px;">
-                <h3 style="font-size: 1.2rem; color: #1a202c;">🗺️ מפת אימונים בסביבה שלי (ירושלים)</h3>
-                <p style="font-size: 0.9rem; color: #718096; margin-top: 4px;">נקודות מפגש פעילות באיזור בית וגן וגן סאקר</p>
-                <iframe class="map-frame" loading="lazy" allowfullscreen src="https://www.openstreetmap.org/export/embed.html?bbox=35.1700%2C31.7550%2C35.2250%2C31.7900&amp;layer=mapnik&amp;marker=31.7683%2C35.1950"></iframe>
+                <h3 style="font-size: 1.2rem; color: #1a202c;">🗺️ מפת אימונים בסביבה שלי</h3>
+                <p style="font-size: 0.9rem; color: #718096; margin-top: 4px;">כל האימונים הקרובים, מתעדכן בזמן אמת. לחצי על נקודה לפרטים</p>
+                <div id="workouts-map" class="map-frame"></div>
             </div>
         </div>
     </div>
@@ -244,7 +245,12 @@
                 </div>
                 <div class="form-group">
                     <label>מיקום *</label>
-                    <input type="text" id="edit-w-location" class="form-control" required>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="edit-w-location" class="form-control" required>
+                        <button type="button" id="edit-find-location-btn" class="btn btn-secondary" style="white-space: nowrap;">🔍 מצא במפה</button>
+                    </div>
+                    <div id="edit-location-picker-map" class="map-frame" style="height: 220px; margin-top: 10px;"></div>
+                    <small id="edit-location-picker-hint" style="color: #718096;"></small>
                 </div>
                 <div class="form-group">
                     <label>לינק Waze (אופציונלי)</label>
@@ -283,6 +289,10 @@
     <script src="js/api.js"></script>
     <script src="js/store.js"></script>
     <script src="js/profile.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+    <script src="js/map.js"></script>
+    <script>initWorkoutsMap('workouts-map');</script>
 </body>
 
 </html>
