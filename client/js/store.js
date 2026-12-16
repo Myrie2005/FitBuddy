@@ -281,6 +281,10 @@ function getWazeLink(w) {
         }
     }
 
+    if (typeof w.lat === 'number' && typeof w.lng === 'number') {
+        return `https://waze.com/ul?ll=${w.lat},${w.lng}&navigate=yes`;
+    }
+
     return 'https://waze.com/ul?q=' + encodeURIComponent(w.location);
 }
 

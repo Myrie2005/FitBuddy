@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FitBuddy - פתיחת פעילות חדשה</title>
     <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="css/style.css">
 </head>
 
@@ -61,7 +62,12 @@
 
                 <div class="form-group">
                     <label>מיקום מפגש *</label>
-                    <input type="text" id="form-location" class="form-control" placeholder="למשל: בית וגן / גן סאקר, ירושלים" required>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="form-location" class="form-control" placeholder="למשל: בית וגן / גן סאקר, ירושלים" required>
+                        <button type="button" id="find-location-btn" class="btn btn-secondary" style="white-space: nowrap;">🔍 מצא במפה</button>
+                    </div>
+                    <div id="location-picker-map" class="map-frame" style="height: 260px; margin-top: 10px;"></div>
+                    <small id="location-picker-hint" style="color: #718096;">חפשי כתובת או לחצי על המפה כדי לסמן את נקודת המפגש (אפשר לגרור את הסיכה).</small>
                 </div>
 
                 <div class="form-row">
@@ -114,6 +120,8 @@
 
     <script src="js/api.js"></script>
     <script src="js/store.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/map.js"></script>
     <script>
         async function initializeCreatePage() {
             const form = document.querySelector('.form-card');
@@ -122,7 +130,19 @@
             if (await guardTrainerPage()) {
                 initNavbar('create');
                 form.style.display = '';
+                setupLocationPicker();
             }
+        }
+
+        let locationPicker = null;
+
+        function setupLocationPicker() {
+            locationPicker = setupLocationPickerForm({
+                mapId: 'location-picker-map',
+                inputId: 'form-location',
+                buttonId: 'find-location-btn',
+                hintId: 'location-picker-hint'
+            });
         }
 
         initializeCreatePage();
@@ -179,6 +199,12 @@
                 maxParticipants: Number(document.getElementById('form-max-participants').value) || 14,
                 cost: Number(document.getElementById('form-cost').value) || 0
             };
+
+            const coords = locationPicker?.getCoords();
+            if (coords) {
+                payload.lat = coords.lat;
+                payload.lng = coords.lng;
+            }
 
             const wazeVal = document.getElementById('form-waze').value.trim();
             if (wazeVal) {

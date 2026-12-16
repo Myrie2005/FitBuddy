@@ -470,6 +470,8 @@ window.leaveWorkout = async function (id) {
     }
 };
 
+let editLocationPicker = null;
+
 window.openManageModal = function (id) {
     const w = myWorkoutsCache.find(item => item.id === id && item.isOrganizer);
     if (!w) return;
@@ -490,6 +492,21 @@ window.openManageModal = function (id) {
 
     document.getElementById('cancel-confirm-box').style.display = 'none';
     document.getElementById('manage-modal').style.display = 'flex';
+
+    // Created on first open: Leaflet can't lay out a map inside a hidden modal.
+    if (!editLocationPicker && typeof setupLocationPickerForm === 'function') {
+        editLocationPicker = setupLocationPickerForm({
+            mapId: 'edit-location-picker-map',
+            inputId: 'edit-w-location',
+            buttonId: 'edit-find-location-btn',
+            hintId: 'edit-location-picker-hint'
+        });
+    }
+    if (editLocationPicker) {
+        editLocationPicker.refresh();
+        const hasPoint = typeof w.lat === 'number' && typeof w.lng === 'number';
+        editLocationPicker.setCoords(hasPoint ? L.latLng(w.lat, w.lng) : null);
+    }
 };
 
 window.closeManageModal = function () {
@@ -515,6 +532,12 @@ window.saveEditedWorkout = async function (e) {
         cost: Number(document.getElementById('edit-w-cost').value) || 0,
         description: notesVal || null
     };
+
+    if (editLocationPicker) {
+        const coords = editLocationPicker.getCoords();
+        payload.lat = coords ? coords.lat : null;
+        payload.lng = coords ? coords.lng : null;
+    }
 
     try {
         await apiFetch(`/api/workouts/${encodeURIComponent(id)}`, {
